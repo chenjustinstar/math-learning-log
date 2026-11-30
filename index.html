@@ -27,7 +27,8 @@
       font-size: clamp(2rem, 6vw, 3rem);
     }
 
-    .goal-card {
+    .goal-card,
+    .check-in-card {
       margin: 16px 0;
       padding: 22px 24px;
       border: 1px solid #dbe3ef;
@@ -36,7 +37,8 @@
       box-shadow: 0 8px 24px rgb(36 48 66 / 6%);
     }
 
-    .goal-card h2 {
+    .goal-card h2,
+    .check-in-card h2 {
       margin: 0 0 10px;
       color: #5367b2;
       font-size: 1rem;
@@ -46,6 +48,32 @@
       margin: 0;
       font-size: 1.25rem;
       line-height: 1.6;
+    }
+
+    button {
+      padding: 12px 18px;
+      border: 0;
+      border-radius: 10px;
+      color: #fff;
+      background: #5367b2;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #405396;
+    }
+
+    button:focus-visible {
+      outline: 3px solid #a9b8f0;
+      outline-offset: 3px;
+    }
+
+    #practice-log {
+      margin: 18px 0 0;
+      padding-left: 24px;
+      line-height: 1.8;
     }
   </style>
 </head>
@@ -60,6 +88,34 @@
       <h2 id="five-week-title">5 週後我要做到</h2>
       <p>流利溝通及問答</p>
     </section>
+    <section class="check-in-card" aria-labelledby="check-in-title">
+      <h2 id="check-in-title">練習紀錄</h2>
+      <button id="check-in-button" type="button">今天練習完成</button>
+      <ul id="practice-log" aria-live="polite"></ul>
+    </section>
   </main>
+  <script>
+    const taipeiDate = () => {
+      const parts = new Intl.DateTimeFormat("zh-TW", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(new Date());
+      const date = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+      return `${date.year}-${date.month}-${date.day}`;
+    };
+
+    const practiceLog = document.querySelector("#practice-log");
+    document.querySelector("#check-in-button").addEventListener("click", () => {
+      const today = taipeiDate();
+      const alreadyCheckedIn = [...practiceLog.children].some((entry) => entry.textContent === today);
+      if (alreadyCheckedIn) return;
+
+      const entry = document.createElement("li");
+      entry.textContent = today;
+      practiceLog.prepend(entry);
+    });
+  </script>
 </body>
 </html>
