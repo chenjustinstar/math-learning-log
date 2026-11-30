@@ -4,10 +4,62 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>我的練習打卡頁</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif;
+      color: #243042;
+      background: #f5f7fb;
+    }
+
+    body {
+      margin: 0;
+      padding: 48px 20px;
+    }
+
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 28px;
+      font-size: clamp(2rem, 6vw, 3rem);
+    }
+
+    .goal-card {
+      margin: 16px 0;
+      padding: 22px 24px;
+      border: 1px solid #dbe3ef;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 8px 24px rgb(36 48 66 / 6%);
+    }
+
+    .goal-card h2 {
+      margin: 0 0 10px;
+      color: #5367b2;
+      font-size: 1rem;
+    }
+
+    .goal-card p {
+      margin: 0;
+      font-size: 1.25rem;
+      line-height: 1.6;
+    }
+  </style>
 </head>
 <body>
   <main>
     <h1>我的練習打卡頁</h1>
+    <section class="goal-card" aria-labelledby="learning-title">
+      <h2 id="learning-title">我想學</h2>
+      <p>英語口說</p>
+    </section>
+    <section class="goal-card" aria-labelledby="five-week-title">
+      <h2 id="five-week-title">5 週後我要做到</h2>
+      <p>流利溝通及問答</p>
+    </section>
   </main>
 </body>
 </html>
