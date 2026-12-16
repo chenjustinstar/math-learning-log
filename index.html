@@ -90,6 +90,7 @@
     </section>
     <section class="check-in-card" aria-labelledby="check-in-title">
       <h2 id="check-in-title">每日練習紀錄</h2>
+      <p id="practice-count" aria-live="polite">累積練習 0 天</p>
       <button id="check-in-button" type="button">今天練習完成</button>
       <p id="save-status" role="status"></p>
       <p>紀錄保存在這個瀏覽器；清除網站資料會刪除紀錄。</p>
@@ -127,6 +128,7 @@
       saveStatus.textContent = "無法讀取紀錄，請確認瀏覽器允許網站儲存資料；原有資料未被覆寫。";
     }
     const render = () => {
+      document.querySelector("#practice-count").textContent = `累積練習 ${records.length} 天`;
       practiceLog.replaceChildren();
       records.sort((a, b) => b.date.localeCompare(a.date)).forEach(record => {
         const entry = document.createElement("li");
