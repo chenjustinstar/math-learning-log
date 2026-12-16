@@ -70,6 +70,9 @@
       outline-offset: 3px;
     }
 
+    textarea { width: 100%; box-sizing: border-box; margin: 8px 0 14px; padding: 12px; border: 1px solid #a9b8f0; border-radius: 10px; font: inherit; line-height: 1.6; }
+    #practice-log li { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 12px; }
+
     #practice-log {
       margin: 18px 0 0;
       padding-left: 24px;
@@ -91,9 +94,12 @@
     <section class="check-in-card" aria-labelledby="check-in-title">
       <h2 id="check-in-title">每日練習紀錄</h2>
       <p id="practice-count" aria-live="polite">累積練習 0 天</p>
+      <label for="practice-note">今天練了什麼？（可選填）</label>
+      <textarea id="practice-note" rows="4" maxlength="1000" placeholder="例如：練習用英文介紹自己的興趣。"></textarea>
       <button id="check-in-button" type="button">今天練習完成</button>
       <p id="save-status" role="status"></p>
       <p>紀錄保存在這個瀏覽器；清除網站資料會刪除紀錄。</p>
+      <button id="save-note" type="button">更新今天的筆記</button>
       <ul id="practice-log" aria-live="polite"></ul>
     </section>
   </main>
@@ -132,7 +138,7 @@
       practiceLog.replaceChildren();
       records.sort((a, b) => b.date.localeCompare(a.date)).forEach(record => {
         const entry = document.createElement("li");
-        entry.textContent = record.date;
+        entry.textContent = record.date + (record.note ? `\n${record.note}` : "");
         practiceLog.append(entry);
       });
     };
@@ -155,8 +161,18 @@
         saveStatus.textContent = "今天已經打卡囉！";
         return;
       }
-      persist([...records, { date: today }]);
+      persist([...records, { date: today, note: document.querySelector("#practice-note").value.trim() }]);
     });
+    document.querySelector("#save-note").addEventListener("click", () => {
+      const today = taipeiDate();
+      if (!records.some(record => record.date === today)) {
+        saveStatus.textContent = "練習完成後，先按「今天練習完成」來儲存筆記。";
+        return;
+      }
+      const note = document.querySelector("#practice-note").value.trim();
+      persist(records.map(record => record.date === today ? { ...record, note } : record));
+    });
+    document.querySelector("#practice-note").value = records.find(record => record.date === taipeiDate())?.note || "";
     render();
   </script>
 </body>
