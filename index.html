@@ -91,6 +91,21 @@
       <h2 id="five-week-title">5 週後我要做到</h2>
       <p>流利溝通及問答</p>
     </section>
+    <section class="goal-card" aria-labelledby="suggestion-title">
+      <h2 id="suggestion-title">睡前 5 分鐘・本週練習建議</h2>
+      <p style="font-size:1rem">每次選一題：朗讀 1 分鐘、替換內容 2 分鐘、自己問答 2 分鐘。完成後再打卡。</p>
+      <label for="practice-topic">選擇今天的題目</label>
+      <select id="practice-topic" style="display:block;max-width:100%;padding:10px;margin:12px 0;font:inherit">
+        <option value="0">第 1 次：自我介紹</option>
+        <option value="1">第 2 次：聊興趣</option>
+        <option value="2">第 3 次：咖啡店點餐</option>
+        <option value="3">第 4 次：問路</option>
+        <option value="4">第 5 次：回顧今天</option>
+      </select>
+      <p id="topic-example" style="white-space:pre-line;font-size:1rem" aria-live="polite"></p>
+      <button id="use-topic" type="button" style="margin-top:14px">帶入筆記範本</button>
+      <p style="font-size:.9rem;margin-top:10px">範本可以修改；帶入題目不會自動打卡。</p>
+    </section>
     <section class="check-in-card" aria-labelledby="check-in-title">
       <h2 id="check-in-title">每日練習紀錄</h2>
       <p id="practice-count" aria-live="polite">累積練習 0 天</p>
@@ -115,6 +130,29 @@
       return `${date.year}-${date.month}-${date.day}`;
     };
 
+    const topics = [
+      { title: "自我介紹", example: "Q: Could you tell me about yourself?\nA: Hi, I'm Justin. I'm a student. I'm learning English.\n換成自己的名字，再試著不看文字說一次。" },
+      { title: "聊興趣", example: "Q: What do you like to do in your free time?\nA: I like listening to music. What about you?\n把 listening to music 換成自己的興趣。" },
+      { title: "咖啡店點餐", example: "Q: What would you like?\nA: I'd like a small latte, please. How much is it?\n練習更換飲料與尺寸，再交換角色問答。" },
+      { title: "問路", example: "Q: Excuse me, where is the station?\nA: Go straight and turn left.\n輪流練習問路與指路，再把 left 換成 right。" },
+      { title: "回顧今天", example: "Q: How was your day?\nA: It was good. I studied English today.\n用自己的真實經歷替換第二句，練習說出兩件事。" }
+    ];
+    const topicSelect = document.querySelector("#practice-topic");
+    const showTopic = () => {
+      document.querySelector("#topic-example").textContent = topics[Number(topicSelect.value)].example;
+    };
+    topicSelect.addEventListener("change", showTopic);
+    document.querySelector("#use-topic").addEventListener("click", () => {
+      const note = document.querySelector("#practice-note");
+      if (note.value.trim()) {
+        document.querySelector("#save-status").textContent = "筆記已有內容；若要使用範本，請先清空筆記。";
+        note.focus();
+        return;
+      }
+      note.value = `練習主題：${topics[Number(topicSelect.value)].title}\n我練的句子：\n還不熟的地方：`;
+      note.focus();
+    });
+    showTopic();
     const practiceLog = document.querySelector("#practice-log");
     const saveStatus = document.querySelector("#save-status");
     const storageKey = "english-practice-records-v1";
