@@ -91,6 +91,8 @@
     <section class="check-in-card" aria-labelledby="check-in-title">
       <h2 id="check-in-title">每日練習紀錄</h2>
       <button id="check-in-button" type="button">今天練習完成</button>
+      <p id="save-status" role="status"></p>
+      <p>紀錄保存在這個瀏覽器；清除網站資料會刪除紀錄。</p>
       <ul id="practice-log" aria-live="polite"></ul>
     </section>
   </main>
@@ -107,15 +109,53 @@
     };
 
     const practiceLog = document.querySelector("#practice-log");
+    const saveStatus = document.querySelector("#save-status");
+    const storageKey = "english-practice-records-v1";
+    let records = [];
+    let canSave = true;
+    try {
+      const stored = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      if (!Array.isArray(stored) || stored.some(record =>
+        !record || typeof record.date !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(record.date) ||
+        (record.note !== undefined && typeof record.note !== "string"))) {
+        throw new Error("Invalid records");
+      }
+      records = [...new Map(stored.map(record => [record.date, record])).values()];
+    } catch {
+      canSave = false;
+      saveStatus.textContent = "無法讀取紀錄，請確認瀏覽器允許網站儲存資料；原有資料未被覆寫。";
+    }
+    const render = () => {
+      practiceLog.replaceChildren();
+      records.sort((a, b) => b.date.localeCompare(a.date)).forEach(record => {
+        const entry = document.createElement("li");
+        entry.textContent = record.date;
+        practiceLog.append(entry);
+      });
+    };
+    const persist = next => {
+      if (!canSave) return false;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+        records = next;
+        render();
+        saveStatus.textContent = "今天的練習已儲存。";
+        return true;
+      } catch {
+        saveStatus.textContent = "儲存失敗，請確認瀏覽器儲存空間與設定後再試。";
+        return false;
+      }
+    };
     document.querySelector("#check-in-button").addEventListener("click", () => {
       const today = taipeiDate();
-      const alreadyCheckedIn = [...practiceLog.children].some((entry) => entry.textContent === today);
-      if (alreadyCheckedIn) return;
-
-      const entry = document.createElement("li");
-      entry.textContent = today;
-      practiceLog.prepend(entry);
+      if (records.some(record => record.date === today)) {
+        saveStatus.textContent = "今天已經打卡囉！";
+        return;
+      }
+      persist([...records, { date: today }]);
     });
+    render();
   </script>
 </body>
 </html>
