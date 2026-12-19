@@ -123,6 +123,9 @@
     </section>
     <section class="check-in-card" aria-labelledby="check-in-title">
       <h2 id="check-in-title">每日練習紀錄</h2>
+      <p id="weekly-count" aria-live="polite">本週已練 0／5 天</p>
+      <progress id="weekly-progress" max="5" value="0" aria-label="本週五天練習目標" style="width:100%;height:18px"></progress>
+      <p id="weekly-range" style="font-size:.9rem"></p>
       <p id="practice-count" aria-live="polite">累積練習 0 天</p>
       <label for="practice-note">今天練了什麼？（可選填）</label>
       <textarea id="practice-note" rows="4" maxlength="1000" placeholder="例如：練習用英文介紹自己的興趣。"></textarea>
@@ -273,7 +276,21 @@
       canSave = false;
       saveStatus.textContent = "無法讀取紀錄，請確認瀏覽器允許網站儲存資料；原有資料未被覆寫。";
     }
+    const renderWeekly = () => {
+      const today = taipeiDate();
+      const monday = new Date(`${today}T00:00:00Z`);
+      monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+      const weekStart = monday.toISOString().slice(0, 10);
+      const sunday = new Date(monday);
+      sunday.setUTCDate(sunday.getUTCDate() + 6);
+      const weekEnd = sunday.toISOString().slice(0, 10);
+      const count = records.filter(record => record.date >= weekStart && record.date <= today).length;
+      document.querySelector("#weekly-count").textContent = `本週已練 ${count}／5 天${count >= 5 ? "・本週目標達成！" : `・再練 ${5 - count} 天達標`}`;
+      document.querySelector("#weekly-progress").value = Math.min(count, 5);
+      document.querySelector("#weekly-range").textContent = `${weekStart} ～ ${weekEnd}（台北時間，每週一重新計算）`;
+    };
     const render = () => {
+      renderWeekly();
       document.querySelector("#practice-count").textContent = `累積練習 ${records.length} 天`;
       practiceLog.replaceChildren();
       records.sort((a, b) => b.date.localeCompare(a.date)).forEach(record => {
@@ -314,6 +331,11 @@
     });
     document.querySelector("#practice-note").value = records.find(record => record.date === taipeiDate())?.note || "";
     render();
+    // 跨午夜或回到分頁時更新週次，不改寫尚未儲存的筆記。
+    setInterval(renderWeekly, 60000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) renderWeekly();
+    });
   </script>
 </body>
 </html>
