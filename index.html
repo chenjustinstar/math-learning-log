@@ -111,6 +111,16 @@
       <button id="use-topic" type="button" style="margin-top:14px">帶入筆記範本</button>
       <p style="font-size:.9rem;margin-top:10px">範本可以修改；帶入題目不會自動打卡。</p>
     </section>
+    <section class="goal-card" aria-labelledby="timer-title">
+      <h2 id="timer-title">五分鐘口說練習</h2>
+      <p id="timer-display" role="timer" aria-label="剩餘練習時間" style="font-size:2.5rem;font-variant-numeric:tabular-nums">05:00</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <button id="timer-start" type="button">開始練習</button>
+        <button id="timer-pause" type="button" disabled>暫停</button>
+        <button id="timer-reset" type="button">重新計時</button>
+      </div>
+      <p id="timer-status" role="status" style="font-size:1rem;margin-top:12px">計時結束會在頁面提醒；重新整理會重設計時。</p>
+    </section>
     <section class="check-in-card" aria-labelledby="check-in-title">
       <h2 id="check-in-title">每日練習紀錄</h2>
       <p id="practice-count" aria-live="polite">累積練習 0 天</p>
@@ -188,6 +198,63 @@
     topicSelect.addEventListener("change", stopSpeech);
     window.addEventListener("pagehide", stopSpeech);
     showTopic();
+    let remainingMs = 5 * 60 * 1000;
+    let deadline = null;
+    let timerInterval = null;
+    const timerStart = document.querySelector("#timer-start");
+    const timerPause = document.querySelector("#timer-pause");
+    const timerStatus = document.querySelector("#timer-status");
+    const paintTimer = () => {
+      const seconds = Math.ceil(remainingMs / 1000);
+      document.querySelector("#timer-display").textContent = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+    };
+    const tickTimer = () => {
+      if (deadline === null) return;
+      remainingMs = Math.max(0, deadline - Date.now());
+      paintTimer();
+      if (remainingMs === 0) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        deadline = null;
+        timerStart.disabled = false;
+        timerStart.textContent = "再練五分鐘";
+        timerPause.disabled = true;
+        timerStatus.textContent = "五分鐘到了！練習完成後，記得按下「今天練習完成」。";
+      }
+    };
+    timerStart.addEventListener("click", () => {
+      if (deadline !== null) return;
+      if (remainingMs === 0) remainingMs = 5 * 60 * 1000;
+      deadline = Date.now() + remainingMs;
+      timerStart.disabled = true;
+      timerPause.disabled = false;
+      timerStatus.textContent = "練習中，試著大聲說出英文。";
+      tickTimer();
+      timerInterval = setInterval(tickTimer, 250);
+    });
+    timerPause.addEventListener("click", () => {
+      tickTimer();
+      if (deadline === null) return;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      deadline = null;
+      timerStart.disabled = false;
+      timerStart.textContent = "繼續練習";
+      timerPause.disabled = true;
+      timerStatus.textContent = "已暫停，準備好再繼續。";
+    });
+    document.querySelector("#timer-reset").addEventListener("click", () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      deadline = null;
+      remainingMs = 5 * 60 * 1000;
+      paintTimer();
+      timerStart.disabled = false;
+      timerStart.textContent = "開始練習";
+      timerPause.disabled = true;
+      timerStatus.textContent = "已重設為五分鐘。";
+    });
+    document.addEventListener("visibilitychange", tickTimer);
     const practiceLog = document.querySelector("#practice-log");
     const saveStatus = document.querySelector("#save-status");
     const storageKey = "english-practice-records-v1";
