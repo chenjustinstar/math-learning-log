@@ -103,6 +103,11 @@
         <option value="4">第 5 次：回顧今天</option>
       </select>
       <p id="topic-example" style="white-space:pre-line;font-size:1rem" aria-live="polite"></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <button id="speak-example" type="button">聽英文示範</button>
+        <button id="stop-speaking" type="button">停止朗讀</button>
+      </div>
+      <p id="speech-status" role="status" style="font-size:.9rem"></p>
       <button id="use-topic" type="button" style="margin-top:14px">帶入筆記範本</button>
       <p style="font-size:.9rem;margin-top:10px">範本可以修改；帶入題目不會自動打卡。</p>
     </section>
@@ -152,6 +157,36 @@
       note.value = `練習主題：${topics[Number(topicSelect.value)].title}\n我練的句子：\n還不熟的地方：`;
       note.focus();
     });
+    const speechStatus = document.querySelector("#speech-status");
+    const speechSupported = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+    let speechVersion = 0;
+    const stopSpeech = () => {
+      speechVersion += 1;
+      if (speechSupported) window.speechSynthesis.cancel();
+      speechStatus.textContent = "";
+    };
+    document.querySelector("#speak-example").disabled = !speechSupported;
+    document.querySelector("#stop-speaking").disabled = !speechSupported;
+    if (!speechSupported) speechStatus.textContent = "這個瀏覽器不支援朗讀，請依照例句練習。";
+    document.querySelector("#speak-example").addEventListener("click", () => {
+      if (!speechSupported) return;
+      stopSpeech();
+      const version = speechVersion;
+      const english = topics[Number(topicSelect.value)].example.split("\n").slice(0, 2)
+        .map(line => line.replace(/^[QA]:\s*/, "")).join(" ");
+      const utterance = new SpeechSynthesisUtterance(english);
+      utterance.lang = "en-US";
+      utterance.rate = 0.85;
+      const voice = window.speechSynthesis.getVoices().find(voice => /^en[-_]/i.test(voice.lang));
+      if (voice) utterance.voice = voice;
+      utterance.onend = () => { if (version === speechVersion) speechStatus.textContent = "朗讀完成，換你說一次！"; };
+      utterance.onerror = () => { if (version === speechVersion) speechStatus.textContent = "目前無法朗讀，請稍後重試或確認裝置的英文語音設定。"; };
+      speechStatus.textContent = "正在朗讀英文例句…";
+      window.speechSynthesis.speak(utterance);
+    });
+    document.querySelector("#stop-speaking").addEventListener("click", stopSpeech);
+    topicSelect.addEventListener("change", stopSpeech);
+    window.addEventListener("pagehide", stopSpeech);
     showTopic();
     const practiceLog = document.querySelector("#practice-log");
     const saveStatus = document.querySelector("#save-status");
