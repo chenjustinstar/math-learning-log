@@ -83,6 +83,17 @@
 <body>
   <main>
     <h1>我的練習打卡頁</h1>
+    <section class="goal-card" aria-labelledby="cloud-title">
+      <h2 id="cloud-title">登入與同步</h2>
+      <p id="cloud-account" style="font-size:1rem">正在確認登入狀態…</p>
+      <form id="cloud-login">
+        <label for="cloud-email">電子郵件</label>
+        <input id="cloud-email" type="email" autocomplete="email" required placeholder="輸入同一個信箱，在手機與電腦登入" style="width:100%;box-sizing:border-box;padding:12px;margin:10px 0;font:inherit">
+        <button id="cloud-send" type="submit">寄送登入連結</button>
+      </form>
+      <button id="cloud-logout" type="button" hidden>登出這個裝置</button>
+      <p id="cloud-status" role="status" style="font-size:1rem;margin-top:12px">未登入時，紀錄保存在這個瀏覽器。</p>
+    </section>
     <section class="goal-card" aria-labelledby="learning-title">
       <h2 id="learning-title">我想學</h2>
       <p>英語口說</p>
@@ -337,5 +348,7 @@
       if (!document.hidden) renderWeekly();
     });
   </script>
+  <script src="vendor/supabase.js"></script>
+  <script src="auth.js"></script>
 </body>
 </html>
