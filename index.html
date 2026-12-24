@@ -92,6 +92,8 @@
         <button id="cloud-send" type="submit">寄送登入連結</button>
       </form>
       <button id="cloud-refresh" type="button" hidden>更新雲端紀錄</button>
+      <button id="cloud-import" type="button" hidden>匯入這個瀏覽器的舊紀錄</button>
+      <button id="cloud-export" type="button">下載本機紀錄備份</button>
       <button id="cloud-logout" type="button" hidden>登出這個裝置</button>
       <p id="cloud-status" role="status" style="font-size:1rem;margin-top:12px">未登入時，紀錄保存在這個瀏覽器。</p>
     </section>
@@ -376,5 +378,6 @@
   <script src="vendor/supabase.js"></script>
   <script src="sync.js"></script>
   <script src="auth.js"></script>
+  <script src="migration.js"></script>
 </body>
 </html>
