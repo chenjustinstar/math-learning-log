@@ -6,6 +6,7 @@
   if (!window.supabase) {
     status.textContent = '登入功能載入失敗，請重新整理；本機打卡仍可使用。';
     send.disabled = true;
+    window.dispatchEvent(new CustomEvent("practice-auth", { detail: { user: null } }));
     return;
   }
   const client = window.supabase.createClient(

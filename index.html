@@ -91,6 +91,7 @@
         <input id="cloud-email" type="email" autocomplete="email" required placeholder="輸入同一個信箱，在手機與電腦登入" style="width:100%;box-sizing:border-box;padding:12px;margin:10px 0;font:inherit">
         <button id="cloud-send" type="submit">寄送登入連結</button>
       </form>
+      <button id="cloud-refresh" type="button" hidden>更新雲端紀錄</button>
       <button id="cloud-logout" type="button" hidden>登出這個裝置</button>
       <p id="cloud-status" role="status" style="font-size:1rem;margin-top:12px">未登入時，紀錄保存在這個瀏覽器。</p>
     </section>
@@ -142,7 +143,7 @@
       <textarea id="practice-note" rows="4" maxlength="1000" placeholder="例如：練習用英文介紹自己的興趣。"></textarea>
       <button id="check-in-button" type="button">今天練習完成</button>
       <p id="save-status" role="status"></p>
-      <p>紀錄保存在這個瀏覽器；清除網站資料會刪除紀錄。</p>
+      <p id="storage-description">紀錄保存在這個瀏覽器；清除網站資料會刪除紀錄。</p>
       <button id="save-note" type="button">更新今天的筆記</button>
       <ul id="practice-log" aria-live="polite"></ul>
     </section>
@@ -310,11 +311,22 @@
         practiceLog.append(entry);
       });
     };
-    const persist = next => {
+    let localRecords = records.map(record => ({ ...record }));
+    const persist = async (next, isUpdate = false) => {
+      if (!window.practiceStore.authReady) {
+        saveStatus.textContent = "正在確認登入狀態，請稍候。";
+        return false;
+      }
+      if (window.practiceStore.cloudMode) {
+        const saved = await window.practiceStore.cloudSave(next.find(record => record.date === taipeiDate()), isUpdate);
+        saveStatus.textContent = saved ? "今天的練習已儲存到雲端。" : "尚未確認儲存，請查看上方同步訊息。";
+        return saved;
+      }
       if (!canSave) return false;
       try {
         localStorage.setItem(storageKey, JSON.stringify(next));
         records = next;
+        localRecords = next.map(record => ({ ...record }));
         render();
         saveStatus.textContent = "今天的練習已儲存。";
         return true;
@@ -338,10 +350,23 @@
         return;
       }
       const note = document.querySelector("#practice-note").value.trim();
-      persist(records.map(record => record.date === today ? { ...record, note } : record));
+      persist(records.map(record => record.date === today ? { ...record, note } : record), true);
     });
     document.querySelector("#practice-note").value = records.find(record => record.date === taipeiDate())?.note || "";
     render();
+    window.practiceStore = {
+      authReady: false, cloudMode: false,
+      records: () => records,
+      local: () => localRecords.map(record => ({ ...record })),
+      show(next, resetNote) {
+        records = next;
+        render();
+        if (resetNote) {
+          document.querySelector("#practice-note").value = records.find(record => record.date === taipeiDate())?.note || "";
+          saveStatus.textContent = "";
+        }
+      }
+    };
     // 跨午夜或回到分頁時更新週次，不改寫尚未儲存的筆記。
     setInterval(renderWeekly, 60000);
     document.addEventListener("visibilitychange", () => {
@@ -349,6 +374,7 @@
     });
   </script>
   <script src="vendor/supabase.js"></script>
+  <script src="sync.js"></script>
   <script src="auth.js"></script>
 </body>
 </html>
