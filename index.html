@@ -83,6 +83,20 @@
 <body>
   <main>
     <h1>我的練習打卡頁</h1>
+    <section class="goal-card" aria-labelledby="cloud-title">
+      <h2 id="cloud-title">登入與同步</h2>
+      <p id="cloud-account" style="font-size:1rem">正在確認登入狀態…</p>
+      <form id="cloud-login">
+        <label for="cloud-email">電子郵件</label>
+        <input id="cloud-email" type="email" autocomplete="email" required placeholder="輸入同一個信箱，在手機與電腦登入" style="width:100%;box-sizing:border-box;padding:12px;margin:10px 0;font:inherit">
+        <button id="cloud-send" type="submit">寄送登入連結</button>
+      </form>
+      <button id="cloud-refresh" type="button" hidden>更新雲端紀錄</button>
+      <button id="cloud-import" type="button" hidden>匯入這個瀏覽器的舊紀錄</button>
+      <button id="cloud-export" type="button">下載本機紀錄備份</button>
+      <button id="cloud-logout" type="button" hidden>登出這個裝置</button>
+      <p id="cloud-status" role="status" style="font-size:1rem;margin-top:12px">未登入時，紀錄保存在這個瀏覽器。</p>
+    </section>
     <section class="goal-card" aria-labelledby="learning-title">
       <h2 id="learning-title">我想學</h2>
       <p>英語口說</p>
@@ -103,17 +117,35 @@
         <option value="4">第 5 次：回顧今天</option>
       </select>
       <p id="topic-example" style="white-space:pre-line;font-size:1rem" aria-live="polite"></p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <button id="speak-example" type="button">聽英文示範</button>
+        <button id="stop-speaking" type="button">停止朗讀</button>
+      </div>
+      <p id="speech-status" role="status" style="font-size:.9rem"></p>
       <button id="use-topic" type="button" style="margin-top:14px">帶入筆記範本</button>
       <p style="font-size:.9rem;margin-top:10px">範本可以修改；帶入題目不會自動打卡。</p>
     </section>
+    <section class="goal-card" aria-labelledby="timer-title">
+      <h2 id="timer-title">五分鐘口說練習</h2>
+      <p id="timer-display" role="timer" aria-label="剩餘練習時間" style="font-size:2.5rem;font-variant-numeric:tabular-nums">05:00</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <button id="timer-start" type="button">開始練習</button>
+        <button id="timer-pause" type="button" disabled>暫停</button>
+        <button id="timer-reset" type="button">重新計時</button>
+      </div>
+      <p id="timer-status" role="status" style="font-size:1rem;margin-top:12px">計時結束會在頁面提醒；重新整理會重設計時。</p>
+    </section>
     <section class="check-in-card" aria-labelledby="check-in-title">
       <h2 id="check-in-title">每日練習紀錄</h2>
+      <p id="weekly-count" aria-live="polite">本週已練 0／5 天</p>
+      <progress id="weekly-progress" max="5" value="0" aria-label="本週五天練習目標" style="width:100%;height:18px"></progress>
+      <p id="weekly-range" style="font-size:.9rem"></p>
       <p id="practice-count" aria-live="polite">累積練習 0 天</p>
       <label for="practice-note">今天練了什麼？（可選填）</label>
       <textarea id="practice-note" rows="4" maxlength="1000" placeholder="例如：練習用英文介紹自己的興趣。"></textarea>
       <button id="check-in-button" type="button">今天練習完成</button>
       <p id="save-status" role="status"></p>
-      <p>紀錄保存在這個瀏覽器；清除網站資料會刪除紀錄。</p>
+      <p id="storage-description">紀錄保存在這個瀏覽器；清除網站資料會刪除紀錄。</p>
       <button id="save-note" type="button">更新今天的筆記</button>
       <ul id="practice-log" aria-live="polite"></ul>
     </section>
@@ -152,7 +184,94 @@
       note.value = `練習主題：${topics[Number(topicSelect.value)].title}\n我練的句子：\n還不熟的地方：`;
       note.focus();
     });
+    const speechStatus = document.querySelector("#speech-status");
+    const speechSupported = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+    let speechVersion = 0;
+    const stopSpeech = () => {
+      speechVersion += 1;
+      if (speechSupported) window.speechSynthesis.cancel();
+      speechStatus.textContent = "";
+    };
+    document.querySelector("#speak-example").disabled = !speechSupported;
+    document.querySelector("#stop-speaking").disabled = !speechSupported;
+    if (!speechSupported) speechStatus.textContent = "這個瀏覽器不支援朗讀，請依照例句練習。";
+    document.querySelector("#speak-example").addEventListener("click", () => {
+      if (!speechSupported) return;
+      stopSpeech();
+      const version = speechVersion;
+      const english = topics[Number(topicSelect.value)].example.split("\n").slice(0, 2)
+        .map(line => line.replace(/^[QA]:\s*/, "")).join(" ");
+      const utterance = new SpeechSynthesisUtterance(english);
+      utterance.lang = "en-US";
+      utterance.rate = 0.85;
+      const voice = window.speechSynthesis.getVoices().find(voice => /^en[-_]/i.test(voice.lang));
+      if (voice) utterance.voice = voice;
+      utterance.onend = () => { if (version === speechVersion) speechStatus.textContent = "朗讀完成，換你說一次！"; };
+      utterance.onerror = () => { if (version === speechVersion) speechStatus.textContent = "目前無法朗讀，請稍後重試或確認裝置的英文語音設定。"; };
+      speechStatus.textContent = "正在朗讀英文例句…";
+      window.speechSynthesis.speak(utterance);
+    });
+    document.querySelector("#stop-speaking").addEventListener("click", stopSpeech);
+    topicSelect.addEventListener("change", stopSpeech);
+    window.addEventListener("pagehide", stopSpeech);
     showTopic();
+    let remainingMs = 5 * 60 * 1000;
+    let deadline = null;
+    let timerInterval = null;
+    const timerStart = document.querySelector("#timer-start");
+    const timerPause = document.querySelector("#timer-pause");
+    const timerStatus = document.querySelector("#timer-status");
+    const paintTimer = () => {
+      const seconds = Math.ceil(remainingMs / 1000);
+      document.querySelector("#timer-display").textContent = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+    };
+    const tickTimer = () => {
+      if (deadline === null) return;
+      remainingMs = Math.max(0, deadline - Date.now());
+      paintTimer();
+      if (remainingMs === 0) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        deadline = null;
+        timerStart.disabled = false;
+        timerStart.textContent = "再練五分鐘";
+        timerPause.disabled = true;
+        timerStatus.textContent = "五分鐘到了！練習完成後，記得按下「今天練習完成」。";
+      }
+    };
+    timerStart.addEventListener("click", () => {
+      if (deadline !== null) return;
+      if (remainingMs === 0) remainingMs = 5 * 60 * 1000;
+      deadline = Date.now() + remainingMs;
+      timerStart.disabled = true;
+      timerPause.disabled = false;
+      timerStatus.textContent = "練習中，試著大聲說出英文。";
+      tickTimer();
+      timerInterval = setInterval(tickTimer, 250);
+    });
+    timerPause.addEventListener("click", () => {
+      tickTimer();
+      if (deadline === null) return;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      deadline = null;
+      timerStart.disabled = false;
+      timerStart.textContent = "繼續練習";
+      timerPause.disabled = true;
+      timerStatus.textContent = "已暫停，準備好再繼續。";
+    });
+    document.querySelector("#timer-reset").addEventListener("click", () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      deadline = null;
+      remainingMs = 5 * 60 * 1000;
+      paintTimer();
+      timerStart.disabled = false;
+      timerStart.textContent = "開始練習";
+      timerPause.disabled = true;
+      timerStatus.textContent = "已重設為五分鐘。";
+    });
+    document.addEventListener("visibilitychange", tickTimer);
     const practiceLog = document.querySelector("#practice-log");
     const saveStatus = document.querySelector("#save-status");
     const storageKey = "english-practice-records-v1";
@@ -171,7 +290,21 @@
       canSave = false;
       saveStatus.textContent = "無法讀取紀錄，請確認瀏覽器允許網站儲存資料；原有資料未被覆寫。";
     }
+    const renderWeekly = () => {
+      const today = taipeiDate();
+      const monday = new Date(`${today}T00:00:00Z`);
+      monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+      const weekStart = monday.toISOString().slice(0, 10);
+      const sunday = new Date(monday);
+      sunday.setUTCDate(sunday.getUTCDate() + 6);
+      const weekEnd = sunday.toISOString().slice(0, 10);
+      const count = records.filter(record => record.date >= weekStart && record.date <= today).length;
+      document.querySelector("#weekly-count").textContent = `本週已練 ${count}／5 天${count >= 5 ? "・本週目標達成！" : `・再練 ${5 - count} 天達標`}`;
+      document.querySelector("#weekly-progress").value = Math.min(count, 5);
+      document.querySelector("#weekly-range").textContent = `${weekStart} ～ ${weekEnd}（台北時間，每週一重新計算）`;
+    };
     const render = () => {
+      renderWeekly();
       document.querySelector("#practice-count").textContent = `累積練習 ${records.length} 天`;
       practiceLog.replaceChildren();
       records.sort((a, b) => b.date.localeCompare(a.date)).forEach(record => {
@@ -180,11 +313,22 @@
         practiceLog.append(entry);
       });
     };
-    const persist = next => {
+    let localRecords = records.map(record => ({ ...record }));
+    const persist = async (next, isUpdate = false) => {
+      if (!window.practiceStore.authReady) {
+        saveStatus.textContent = "正在確認登入狀態，請稍候。";
+        return false;
+      }
+      if (window.practiceStore.cloudMode) {
+        const saved = await window.practiceStore.cloudSave(next.find(record => record.date === taipeiDate()), isUpdate);
+        saveStatus.textContent = saved ? "今天的練習已儲存到雲端。" : "尚未確認儲存，請查看上方同步訊息。";
+        return saved;
+      }
       if (!canSave) return false;
       try {
         localStorage.setItem(storageKey, JSON.stringify(next));
         records = next;
+        localRecords = next.map(record => ({ ...record }));
         render();
         saveStatus.textContent = "今天的練習已儲存。";
         return true;
@@ -208,10 +352,32 @@
         return;
       }
       const note = document.querySelector("#practice-note").value.trim();
-      persist(records.map(record => record.date === today ? { ...record, note } : record));
+      persist(records.map(record => record.date === today ? { ...record, note } : record), true);
     });
     document.querySelector("#practice-note").value = records.find(record => record.date === taipeiDate())?.note || "";
     render();
+    window.practiceStore = {
+      authReady: false, cloudMode: false,
+      records: () => records,
+      local: () => localRecords.map(record => ({ ...record })),
+      show(next, resetNote) {
+        records = next;
+        render();
+        if (resetNote) {
+          document.querySelector("#practice-note").value = records.find(record => record.date === taipeiDate())?.note || "";
+          saveStatus.textContent = "";
+        }
+      }
+    };
+    // 跨午夜或回到分頁時更新週次，不改寫尚未儲存的筆記。
+    setInterval(renderWeekly, 60000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) renderWeekly();
+    });
   </script>
+  <script src="vendor/supabase.js"></script>
+  <script src="sync.js"></script>
+  <script src="auth.js"></script>
+  <script src="migration.js"></script>
 </body>
 </html>
